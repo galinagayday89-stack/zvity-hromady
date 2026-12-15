@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<title>Звіти громади</title>
+<meta name="claude:search" content="Система збору звітів зі шкіл громади. Відділ освіти створює форму із запитаннями, школи заповнюють її за своїм кодом, а зведена таблиця з підсумками складається сама й завантажується в Excel. Біле тло, темна бірюза, жовтим позначено школи, які ще не здали звіт. Схоже на Google Форми зі зведенням для відділу освіти.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1516);--ink:light-dark(#14191a,#eaf0ef);--mute:light-dark(#566264,#a2b0b0);--line:light-dark(#d3dada,#334143);--soft:light-dark(#eef3f2,#182223);--teal:light-dark(#0b5d63,#0b5257);--act:light-dark(#0b5d63,#74cdd0);--onact:light-dark(#fff,#08191a);--mark:light-dark(#ffe34d,#5c4e00);--markt:light-dark(#2d2600,#ffe98a);--bad:light-dark(#b3261e,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,"Segoe UI",system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+h1{font-size:clamp(28px,4.2vw,42px);line-height:1.08;font-weight:600;margin:0;text-wrap:balance;letter-spacing:-.01em}h2{font-size:21px;line-height:1.25;margin:0;font-weight:600}p{margin:0}
+.wrap{width:100%;max-width:1272px;margin:auto;padding-inline:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+a.file{display:inline-flex;align-items:center;text-decoration:none}button,.file{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer;font-weight:500}
+button:hover{border-color:var(--act)}button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--act);color:var(--onact);border-color:var(--act)}button.txt{border-color:transparent;background:none;color:var(--act);padding-inline:8px}button.del{color:var(--bad)}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+input:not([type=checkbox],[type=radio]),select,textarea{width:100%;min-height:46px;padding:9px 12px;border:1px solid light-dark(#8b9899,#5d6d6f);border-radius:6px;background:var(--bg)}textarea{min-height:92px;resize:vertical;display:block}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--act);margin:0;flex:none}
+label>b,legend{display:block;font-weight:600;margin-bottom:6px;padding:0}small,.mute{color:var(--mute);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.gap{display:grid;gap:20px}.push{margin-left:auto}
+.ck{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--teal);color:#fff}header .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-block:12px}
+header strong{font-size:19px;font-weight:600}header button{background:none;color:#fff;border-color:transparent}header button:hover{border-color:#fff}header button[aria-pressed=true],header button[aria-current=page]{background:#fff;color:#0b4a4f}
+#role{display:flex;border:1px solid #ffffff66;border-radius:8px;padding:2px}#role button{min-height:40px}header :focus-visible{outline-color:#ffe34d}
+#demo{background:var(--mark);color:var(--markt);font-size:14px}#demo .wrap{padding-block:6px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}#demo button{background:none;border:0;text-decoration:underline;padding:4px;min-height:36px}
+main{flex:1;padding-block:clamp(26px,4vw,48px) 64px}footer{background:var(--soft);font-size:14px;color:var(--mute)}footer .wrap{padding-block:18px}
+#busy{position:fixed;inset:0 0 auto;height:4px;background:#ffe34d;z-index:9;animation:b 1s infinite alternate}@keyframes b{from{opacity:.25}}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:8px;max-width:min(560px,92vw);z-index:20;width:max-content}
+</style>
+<div id="busy" hidden></div>
+<header><div class="wrap"><strong>Звіти громади</strong><nav class="row" id="nav"></nav><div class="row push" id="side"></div></div></header>
+<div id="demo" hidden><div class="wrap"><span>Демонстрація: школи, прізвища й числа вигадані. Зміни бачите лише Ви.</span><button id="reset">Почати демо спочатку</button></div></div>
+<style>
+.head{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;margin-bottom:28px}.head>div:first-child{flex:1 1 420px}.head p{color:var(--mute);margin-top:8px;max-width:68ch;white-space:pre-line}
+.rep{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 136px;gap:8px 32px;align-items:center;padding:20px 0;border-top:1px solid var(--line)}.rep:last-child{border-bottom:1px solid var(--line)}
+.rep h2 button{all:unset;cursor:pointer;color:var(--act);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}.rep h2 button:focus-visible{outline:3px solid var(--act);outline-offset:3px}
+.bar{display:flex;gap:3px;height:22px}.bar i{flex:1;background:var(--mark)}.bar i.y{background:var(--act)}.bar i.b{background:var(--bad)}.cnt{font-size:14px;display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}.cnt b{font-size:16px}
+.tag{display:inline-block;padding:2px 9px;border-radius:4px;background:var(--soft);font-size:14px;font-weight:500}.tag.m{background:var(--mark);color:var(--markt)}.tag.r{background:var(--bad);color:var(--bg)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}table{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top;min-width:104px;max-width:320px;overflow-wrap:break-word}thead th{background:var(--teal);color:#fff;font-weight:500;vertical-align:bottom;line-height:1.3}
+th:first-child{position:sticky;left:0;min-width:190px;z-index:1}tbody th{background:var(--bg);font-weight:500}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}tbody tr.no>*{background:var(--mark);color:var(--markt)}tfoot>tr>*{background:var(--soft);font-weight:600;border-bottom:0}tfoot .n{font-size:22px;line-height:1.1}td button{min-height:32px;padding:2px 8px;font-size:14px}th:last-child,tbody td:last-child:not([colspan]){min-width:268px}td small{white-space:nowrap}
+@media(max-width:800px){.rep{grid-template-columns:minmax(0,1fr)}}@media(max-width:560px){th:first-child{min-width:128px;max-width:128px}th,td{padding:9px 10px}.push{margin-left:0}}
+.empty{background:var(--soft);padding:clamp(24px,5vw,56px);border-radius:8px;display:grid;gap:14px;justify-items:start}
+.q{border:1px solid var(--line);border-radius:8px;padding:18px;display:grid;gap:14px}.q2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}@media(max-width:560px){.q2{grid-template-columns:minmax(0,1fr)}}
+.edit{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:40px;align-items:start}@media(max-width:900px){.edit{grid-template-columns:minmax(0,1fr)}}.pick{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 14px}
+fieldset{border:0;margin:0;padding:0}.fill{max-width:680px}.err{color:var(--bad);font-weight:500}.back{border:2px solid var(--bad);border-radius:8px;padding:14px 18px;white-space:pre-line}
+.sch{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 20px;align-items:center;border-top:1px solid var(--line);padding:8px 0}code{font:600 17px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.05em}@media(max-width:700px){.sch{grid-template-columns:minmax(0,1fr) auto}.sch .row{grid-column:1/-1}}
+dialog{border:0;border-radius:10px;padding:24px;width:min(560px,94vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}dialog::backdrop{background:#0009}dialog form{display:grid;gap:16px}dialog textarea{min-height:200px}dialog .long{white-space:pre-line}
+.login{max-width:440px;margin:4vh auto}
+@media print{header,#demo,footer,.row,.noprint,td button{display:none!important}.scroll{overflow:visible;border:0}table{font-size:11px}th:first-child{position:static}*{color:#000!important}}
+</style>
+<main class="wrap" id="app"></main>
+<footer><div class="wrap">Авторка: Галина Гайдай</div></footer>
+<dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+<script>
+/* ===== НАЛАШТУВАННЯ =====
+   LIC_URL: адреса веб-додатка Вашої таблиці «Ліцензії» (закінчується на /exec).
+   Поки лапки порожні, сайт працює лише як демонстрація.
+   TEMPLATE_URL: посилання на таблицю-шаблон для покупців (закінчується на /copy). */
+var LIC_URL = "https://script.google.com/macros/s/AKfycbya2ujPcG8qmys3_0fnePI4FhAlTm9Xuv0S9tbW4L0DUI1OSfBqqD2zwWczyD_cN5oRpQ/exec";
+var TEMPLATE_URL = "https://docs.google.com/spreadsheets/d/1xgHO1WftkFNg5pAiHm4NIxlMTCAfDqMCsoNdmy7071k/copy";
+</script>
+<script>
+/* Правила системи: однакові для демо в браузері та для сервера Google */
+function core(S, q, now, rnd) {
+  var fail = function (m) { throw new Error(m); };
+  var txt = function (x, n) { return String(x == null ? '' : x).trim().slice(0, n || 300); };
+  var find = function (t, id) { return S.all(t).filter(function (x) { return x.id === id; })[0]; };
+  var isFor = function (f, sid) { return !f.schools.length || f.schools.indexOf(sid) >= 0; };
+  var secret = txt(q.secret, 60), me = null, d = q.data || {};
+
+  if (q.role === 'dept') {
+    if (!secret || secret !== S.meta().pass) fail('AUTH:Неправильний пароль відділу');
+  } else {
+    me = S.all('schools').filter(function (s) { return s.code === secret.toUpperCase(); })[0];
+    if (!me) fail('AUTH:Такого коду школи немає. Перевірте код або зверніться до відділу освіти');
+  }
+
+  var dept = {
+    saveForm: function () {
+      var f = d.form || {}, old = f.id ? find('forms', f.id) : null;
+      if (f.id && !old) fail('Цей звіт уже видалено');
+      var out = { id: old ? old.id : 'f' + rnd(10), created: old ? old.created : now, title: txt(f.title, 160), about: txt(f.about, 1500),
+        due: /^\d{4}-\d\d-\d\d$/.test(f.due) ? f.due : '', closed: !!f.closed, schools: (f.schools || []).map(String), fields: [] };
+      if (!out.title) fail('Вкажіть назву звіту');
+      (f.fields || []).slice(0, 60).forEach(function (x, i) {
+        var y = { id: txt(x.id, 20) || 'p' + rnd(6), type: ['num', 'text', 'long', 'bool', 'one', 'date'].indexOf(x.type) < 0 ? 'text' : x.type,
+          label: txt(x.label, 200), hint: txt(x.hint, 300), req: !!x.req, opts: [] };
+        if (!y.label) fail('Запитання ' + (i + 1) + ' не має назви');
+        if (y.type === 'one') {
+          y.opts = (x.opts || []).map(function (o) { return txt(o, 120); }).filter(String);
+          if (y.opts.length < 2) fail('«' + y.label + '»: додайте щонайменше два варіанти');
+        }
+        out.fields.push(y);
+      });
+      if (!out.fields.length) fail('Додайте хоча б одне запитання');
+      S.put('forms', out);
+    },
+    closeForm: function () { var f = find('forms', d.id) || fail('Цей звіт уже видалено'); f.closed = !!d.closed; S.put('forms', f); },
+    delForm: function () { S.all('answers').forEach(function (a) { if (a.formId === d.id) S.del('answers', a.id); }); S.del('forms', d.id); },
+    addSchools: function () {
+      var have = S.all('schools').map(function (s) { return s.name.toLowerCase(); }), n = 0;
+      (d.names || []).slice(0, 200).forEach(function (x) {
+        x = txt(x, 160); if (!x || have.indexOf(x.toLowerCase()) >= 0) return;
+        have.push(x.toLowerCase()); n++; S.put('schools', { id: 's' + rnd(10), name: x, code: rnd(8).toUpperCase() });
+      });
+      if (!n) fail('Нових шкіл не знайдено: список порожній або ці школи вже є');
+    },
+    saveSchool: function () {
+      var s = find('schools', d.id) || fail('Цю школу вже видалено');
+      s.name = txt(d.name, 160) || fail('Вкажіть назву школи'); if (d.newCode) s.code = rnd(8).toUpperCase(); S.put('schools', s);
+    },
+    delSchool: function () {
+      S.all('answers').forEach(function (a) { if (a.schoolId === d.id) S.del('answers', a.id); });
+      S.all('forms').forEach(function (f) {
+        var i = f.schools.indexOf(d.id); if (i < 0) return;
+        if (f.schools.length === 1) fail('Звіт «' + f.title + '» призначено лише цій школі. Спершу змініть або видаліть його');
+        f.schools.splice(i, 1); S.put('forms', f);
+      });
+      S.del('schools', d.id);
+    },
+    sendBack: function () {
+      var a = find('answers', d.id) || fail('Відповіді вже немає');
+      a.note = txt(d.note, 600) || fail('Напишіть, що саме уточнити'); a.st = 'back'; S.put('answers', a);
+    }
+  };
+  var school = {
+    submit: function () {
+      var f = find('forms', d.formId);
+      if (!f || !isFor(f, me.id)) fail('Цей звіт видалено або він не для вашої школи');
+      if (f.closed) fail('Відділ уже закрив цей звіт, зміни не приймаються');
+      var v = {}, who = txt(d.who, 120) || fail('Вкажіть, хто заповнив звіт');
+      f.fields.forEach(function (p) {
+        var x = txt((d.v || {})[p.id], p.type === 'long' ? 3000 : 400);
+        if (!x) { if (p.req) fail('Заповніть: «' + p.label + '»'); return; }
+        if (p.type === 'num') { x = x.replace(/[\s ]/g, '').replace(',', '.'); if (!/^\d{1,12}(\.\d+)?$/.test(x)) fail('«' + p.label + '»: потрібне число, без слів і мінусів'); x = Number(x); }
+        if (p.type === 'bool' && x !== 'Так' && x !== 'Ні') fail('«' + p.label + '»: оберіть Так або Ні');
+        if (p.type === 'one' && p.opts.indexOf(x) < 0) fail('«' + p.label + '»: оберіть варіант зі списку');
+        if (p.type === 'date' && !/^\d{4}-\d\d-\d\d$/.test(x)) fail('«' + p.label + '»: вкажіть дату');
+        v[p.id] = x;
+      });
+      var id = f.id + '_' + me.id, old = find('answers', id);
+      S.put('answers', { id: id, formId: f.id, schoolId: me.id, v: v, who: who, at: now, first: old ? old.first : now, st: 'ok', note: '' });
+    }
+  };
+  if (q.action !== 'state') {
+    var acts = q.role === 'dept' ? dept : school;
+    if (!Object.prototype.hasOwnProperty.call(acts, q.action)) fail('Невідома дія');
+    acts[q.action]();
+  }
+  if (me) return { org: S.meta().org, school: { id: me.id, name: me.name }, forms: S.all('forms').filter(function (f) { return isFor(f, me.id); })
+    .map(function (f) { f = JSON.parse(JSON.stringify(f)); delete f.schools; return f; }), answers: S.all('answers').filter(function (a) { return a.schoolId === me.id; }) };
+  return { org: S.meta().org, schools: S.all('schools'), forms: S.all('forms'), answers: S.all('answers') };
+}
+
+</script>
+<script>
+{
+const $=s=>document.querySelector(s),app=$('#app'),E=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const QS=new URLSearchParams(location.search),DEMO=!LIC_URL||QS.has('demo'),HOME=location.href.split(/[?#]/)[0],FRAMED=(()=>{try{return self!==top}catch{return true}})();
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+const dt=s=>s?s.slice(0,10).split('-').reverse().join('.'):'',when=s=>{const d=new Date(s);return dt(iso(d))+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const nf=n=>Number(n).toLocaleString('uk-UA',{maximumFractionDigits:2});
+const pl=(n,a,b,c)=>n+' '+(n%10==1&&n%100!=11?a:n%10>1&&n%10<5&&(n%100<10||n%100>20)?b:c);
+const TYPES={num:'Число (рахує суму)',bool:'Так або Ні',one:'Вибір зі списку',text:'Короткий текст',long:'Довгий текст',date:'Дата'};
+const fl=(label,type,req=true,opts=[],hint='')=>({label,type,req,opts,hint});
+const TPL=[
+ {title:'Кількість учнів у 1-х класах',about:'Вкажіть дані станом на сьогодні.',fields:[fl('Кількість 1-х класів','num'),fl('Усього учнів у 1-х класах','num'),fl('З них навчаються дистанційно','num'),fl('Примітки','text',false)]},
+ {title:'Стан укриттів',about:'Заповнює відповідальна особа за цивільний захист.',fields:[fl('Чи є укриття у закладі','bool'),fl('Місткість, осіб','num',false),fl('Стан укриття','one',true,['Готове','Потребує ремонту','Не готове']),fl('Чи є запас води','bool',false),fl('Що потрібно насамперед','long',false)]},
+ {title:'Вакансії педагогів',about:'',fields:[fl('Кількість вакантних посад','num'),fl('Вільних годин на тиждень','num',false),fl('Які предмети','long',false)]},
+ {title:'Харчування учнів',about:'',fields:[fl('Усього учнів у закладі','num'),fl('Отримують гаряче харчування','num'),fl('З них безкоштовно','num'),fl('Форма харчування','one',false,['Власна їдальня','Підвезення готової їжі','Буфет'])]}];
+
+/* ---------- демонстраційні дані ---------- */
+function seed(){
+ const N=['Вербівський ліцей','Дубівська гімназія','Калинівська гімназія','Лугова початкова школа','Озерянський ліцей','Степова гімназія','Ясенівський ліцей'],W=['Ірина Мельник','Олег Ткаченко','Наталія Бондар','Світлана Коваль','Андрій Шевчук','Марія Поліщук','Тетяна Савчук'];
+ const schools=N.map((name,i)=>({id:'s'+i,name,code:'DEMO'+(i+1)})),ago=h=>{const d=new Date(Date.now()-h*36e5);d.setHours(9+Math.round(h)%7,(h*13)%60|0);if(d>Date.now())d.setDate(d.getDate()-1);return d.toISOString()};
+ const forms=TPL.slice(0,3).map((t,k)=>({id:'f'+k,title:t.title,about:t.about,due:plus([2,5,-1][k]),closed:false,schools:[],created:ago(90-k*9),fields:t.fields.map((x,i)=>({...x,id:'p'+i}))}));
+ const V=[[[2,47,3],[1,18,0],,[2,39,1,'Один клас з інклюзивним навчанням'],[3,71,6],[1,14,2]],
+  [['Так',240,'Готове','Так'],['Так',90,'Потребує ремонту','Так','Гідроізоляція, заміна дверей'],,,['Так',310,'Готове','Так']],
+  [[1,9,'Фізика'],[0],[2,27,'Англійська мова, інформатика'],[0],[1,18,'Математика'],[0],[2,22,'Хімія, мистецтво']]],answers=[];
+ V.forEach((rows,k)=>rows.forEach((r,i)=>{const v={};r.forEach((x,j)=>v['p'+(k==2&&j==2?2:j)]=x);answers.push({id:`f${k}_s${i}`,formId:'f'+k,schoolId:'s'+i,v,who:W[i],at:ago(60-k*5-i*4),first:ago(60-k*5-i*4),st:'ok',note:''})}));
+ const b=answers.find(a=>a.id=='f1_s1');b.st='back';b.note='Уточніть, будь ласка, місткість: минулого разу було 120 осіб.';
+ return{meta:{org:'Відділ освіти Сонячної громади',pass:'demo'},schools,forms,answers}}
+let DB=DEMO?LS.get('zvity-demo')||seed():null;
+const demoStore={meta:()=>DB.meta,all:t=>JSON.parse(JSON.stringify(DB[t])),put(t,o){const i=DB[t].findIndex(x=>x.id==o.id);i<0?DB[t].push(o):DB[t][i]=o},del(t,id){DB[t]=DB[t].filter(x=>x.id!=id)}};
+const rnd=n=>Array.from(crypto.getRandomValues(new Uint32Array(n)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
+
+/* ---------- зв’язок ---------- */
+let G=DEMO?'':(QS.get('g')||LS.get('zvity-g')||'').toLowerCase(),API='',stop='',done=null;const SK='zvity-me-'+G;
+async function post(url,q){let r;try{r=await(await fetch(url,{method:'POST',body:JSON.stringify(q)})).json()}catch{throw Error('Немає зв’язку із сервером. Перевірте інтернет і спробуйте ще раз')}return r}
+let me=DEMO?{role:'dept',secret:'demo'}:(()=>{try{return JSON.parse(sessionStorage.getItem(SK))}catch{return null}})(),st=null,view={n:'list'},draft=null,busy=0;
+async function raw(action,data,who=me){
+ const q={...who,action,data};
+ if(DEMO){const keep=JSON.stringify(DB);try{const r=core(demoStore,q,new Date().toISOString(),rnd);if(action!='state')LS.set('zvity-demo',DB);return r}catch(e){DB=JSON.parse(keep);throw e}}
+ const r=await post(API,q);
+ if(!r.ok)throw Error(r.error);return r.state}
+async function call(action,data,done){
+ if(busy)return false;busy=1;$('#busy').hidden=false;
+ try{st=await raw(action,data);if(done)toast(done);return true}
+ catch(e){const m=e.message;if(m.startsWith('AUTH:')&&!DEMO)logout();toast(m.replace('AUTH:',''));return false}
+ finally{busy=0;$('#busy').hidden=true}}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,5000)}
+function logout(){me=st=null;try{sessionStorage.removeItem(SK)}catch{}view={n:'list'};render()}
+const go=(n,x={})=>{view={n,...x};render();scrollTo(0,0)};
+
+/* ---------- діалоги ---------- */
+function ask({title,text='',area,ok='Гаразд',cancel='Скасувати',input,danger}){return new Promise(res=>{
+ const d=$('#dlg');d.innerHTML=`<form method="dialog"><h2>${E(title)}</h2>${text?`<p class="long">${E(text)}</p>`:''}${area!=null?`<textarea id="dv" aria-label="${E(title)}">${E(area)}</textarea>`:''}${input!=null?`<input id="dv" aria-label="${E(title)}" value="${E(input)}">`:''}<div class="row"><button class="${danger?'del':'main'}" value="ok">${E(ok)}</button>${cancel?`<button value="" formnovalidate>${E(cancel)}</button>`:''}</div></form>`;
+ d.returnValue='';d.onclose=()=>res(d.returnValue=='ok'?($('#dv')?$('#dv').value:true):null);d.showModal()})}
+async function copy(title,text){const r=await ask({title,area:text,ok:'Скопіювати',cancel:'Закрити'});if(r==null)return;
+ try{await navigator.clipboard.writeText(r);toast('Скопійовано')}catch{const t=document.createElement('textarea');t.value=r;document.body.append(t);t.select();const ok=document.execCommand('copy');t.remove();toast(ok?'Скопійовано':'Браузер не дозволив скопіювати. Виділіть текст і натисніть Ctrl+C')}}
+
+/* ---------- обчислення ---------- */
+const form=id=>st.forms.find(f=>f.id==id),ans=(f,s)=>st.answers.find(a=>a.formId==f&&a.schoolId==s);
+const asg=f=>st.schools.filter(s=>!f.schools.length||f.schools.includes(s.id)).sort((a,b)=>a.name.localeCompare(b.name,'uk'));
+const isLate=(f,a)=>f.due&&iso(new Date(a.first))>f.due,over=f=>f.due&&iso(new Date())>f.due;
+const sums=(f,list)=>f.fields.map(p=>{const v=list.map(a=>a.v[p.id]).filter(x=>x!=null&&x!=='');
+ if(p.type=='num')return{num:v.reduce((a,b)=>a+Number(b),0)};
+ const o=p.type=='bool'?['Так','Ні']:p.type=='one'?p.opts:[];return{list:o.map(x=>[x,v.filter(y=>y==x).length]).filter(x=>x[1])}});
+const show=(p,x)=>x==null||x===''?'':p.type=='num'?nf(x):p.type=='date'?dt(x):x;
+const dueText=f=>!f.due?'Без терміну':(over(f)?'Термін минув ':'До ')+dt(f.due);
+
+/* ---------- сторінки ---------- */
+function render(){
+ $('#demo').hidden=!DEMO;const dept=me?.role=='dept';
+ $('#nav').innerHTML=st&&dept?[['list','Звіти'],['schools','Школи']].map(([k,t])=>`<button data-a="go" data-n="${k}" ${view.n==k?'aria-current="page"':''}>${t}</button>`).join(''):'';
+ $('#side').innerHTML=DEMO?`<div id="role"><button data-a="role" data-r="dept" aria-pressed="${dept}">Я відділ</button><button data-a="role" data-r="school" aria-pressed="${!dept}">Я школа</button></div>`:st?'<button data-a="out">Вийти</button>':'';
+ app.innerHTML=!DEMO&&!API?pStart():!me?pLogin():!st?'<p class="mute">Завантаження…</p>':dept?({list:pList,form:pSum,edit:pEdit,schools:pSchools}[view.n]||pList)():view.n=='fill'?pFill():pSchool()}
+function pStart(){
+ if(done)return`<div class="login gap"><h1>Громаду активовано</h1><p>Це адреса системи для Вашого відділу й усіх шкіл. Збережіть її та надішліть школам.</p><p><a href="${E(done)}" style="color:var(--act);overflow-wrap:anywhere">${E(done)}</a></p><div class="row"><button class="main" data-a="enter">Відкрити систему</button><button data-a="copylink">Скопіювати адресу</button></div><small>Пароль відділу записано у Вашій таблиці на аркуші «Налаштування».</small></div>`;
+ if(G&&!stop)return'<p class="mute">Завантаження…</p>';
+ if(stop)return`<div class="login gap"><h1>Не вдалося відкрити</h1><p>${E(stop)}</p><div class="row"><button class="main" data-a="again">Спробувати ще раз</button><button data-a="other">На початок</button></div></div>`;
+ const steps=[TEMPLATE_URL.startsWith('https://')?`Увійдіть у Google-акаунт відділу й <a href="${E(TEMPLATE_URL)}" target="_blank" rel="noopener" style="color:var(--act)">створіть копію таблиці-шаблону</a>.`:'Увійдіть у Google-акаунт відділу й створіть копію таблиці-шаблону за отриманим посиланням.','У своїй копії відкрийте меню «Звіти громади → Створити аркуші» та надайте дозвіл. Меню з’являється за кілька секунд після відкриття таблиці.','На аркуші «Налаштування» впишіть назву відділу й збережіть пароль.','Відкрийте «Розширення → Apps Script», натисніть «Розгорнути → Нове розгортання», оберіть тип «Веб-додаток».','Вкажіть запуск від Вашого імені та доступ «Усі», натисніть «Розгорнути» і скопіюйте адресу, що закінчується на /exec.','Вставте цю адресу й код покупця у форму.'];
+ return`<div class="head"><div><h1>Активація для громади</h1><p>Активує відділ освіти, один раз. Школам потрібна лише адреса, яку відділ отримає після активації.</p></div><a class="file" href="?demo" style="color:var(--act)">Переглянути демонстрацію</a></div>
+ <div class="edit"><section><h2>Як підготувати свою таблицю</h2><ol style="padding-left:22px;margin:14px 0;display:grid;gap:12px;max-width:65ch">${steps.map(x=>`<li>${x}</li>`).join('')}</ol><p class="mute">Дані шкіл зберігаються лише у таблиці Вашого відділу.</p></section>
+ <form id="activate" class="gap"><label><b>Код покупця</b><input id="akey" autocomplete="off" placeholder="ZG-XXXX-XXXX" required></label><label><b>Адреса веб-додатка</b><input id="aurl" autocomplete="off" inputmode="url" placeholder="https://script.google.com/…/exec" required></label><button class="main">Активувати</button></form></div>`}
+function pLogin(){return`<form class="login gap" id="login"><h1>Вхід</h1><fieldset class="row"><legend>Хто Ви</legend><label class="ck"><input type="radio" name="r" value="school" checked>Школа</label><label class="ck"><input type="radio" name="r" value="dept">Відділ освіти</label></fieldset><label><b>Код школи або пароль відділу</b><input id="secret" type="password" autocomplete="current-password" required></label><button class="main">Увійти</button><small>Код школи видає відділ освіти.</small><div><button type="button" class="txt" style="margin-left:-8px" data-a="other">Інша громада або активація коду</button></div></form>`}
+function pList(){
+ const full=f=>asg(f).every(x=>ans(f.id,x.id)?.st=='ok'),fs=[...st.forms].sort((a,b)=>a.closed-b.closed||full(a)-full(b)||(a.due||'9').localeCompare(b.due||'9'));
+ return`<div class="head"><div><h1>Звіти шкіл</h1><p>${E(st.org)}</p></div><div class="row"><button data-a="refresh">Оновити</button><button class="main" data-a="new">Створити звіт</button></div></div>`+
+ (!st.schools.length?`<div class="empty"><h2>Спершу додайте школи громади</h2><p>Кожна школа отримає свій код для входу.</p><button class="main" data-a="go" data-n="schools">Додати школи</button></div>`:
+ !fs.length?`<div class="empty"><h2>Звітів ще немає</h2><p>Створіть форму, і школи одразу побачать її у своєму кабінеті.</p><button class="main" data-a="new">Створити звіт</button></div>`:
+ fs.map(f=>{const s=asg(f),a=s.map(x=>ans(f.id,x.id)),y=a.filter(x=>x?.st=='ok').length,left=s.filter((x,i)=>a[i]?.st!='ok');
+ return`<div class="rep"><div><h2><button data-a="open" data-id="${E(f.id)}">${E(f.title)}</button></h2><p style="margin-top:6px"><span class="tag ${!f.closed&&over(f)&&left.length?'r':''}">${f.closed?'Закрито':dueText(f)}</span></p></div>
+ <div><div class="cnt"><span><b>${y} з ${s.length}</b> здали</span><span>${left.length?left.length<3?'Чекаємо: '+E(left.map(x=>x.name).join(', ')):'Чекаємо: '+pl(left.length,'школа','школи','шкіл'):'Усі здали'}</span></div><div class="bar">${s.map((x,i)=>[x,a[i]]).sort((p,q)=>(q[1]?.st=='ok')-(p[1]?.st=='ok')).map(([x,z])=>`<i class="${z?.st=='ok'?'y':z?'b':''}" title="${E(x.name)}"></i>`).join('')}</div></div>
+ <button data-a="open" data-id="${E(f.id)}">Зведення</button></div>`}).join(''))}
+function pSum(){
+ const f=form(view.id);if(!f)return view={n:'list'},pList();
+ const s=asg(f),ok=s.map(x=>ans(f.id,x.id)).filter(a=>a?.st=='ok'),t=sums(f,ok),c=f.fields.length;
+ return`<button class="txt" data-a="go" data-n="list" style="margin:-12px 0 8px -8px">← Усі звіти</button><div class="head"><div><h1>${E(f.title)}</h1><p>${f.closed?'Закрито':dueText(f)}. Здали ${ok.length} з ${s.length}.</p></div><div class="row"><button class="main" data-a="xlsx">Завантажити Excel</button>${ok.length<s.length&&!f.closed?'<button data-a="remind">Текст нагадування</button>':''}</div></div>
+ <div class="scroll" tabindex="0" role="region" aria-label="Зведена таблиця"><table><thead><tr><th>Заклад</th>${f.fields.map(p=>`<th class="${p.type=='num'?'n':''}">${E(p.label)}</th>`).join('')}<th>Хто і коли подав</th></tr></thead><tbody>${s.map(x=>{const a=ans(f.id,x.id);
+ return a?.st=='ok'?`<tr><th>${E(x.name)}</th>${f.fields.map(p=>`<td class="${p.type=='num'?'n':''}">${E(show(p,a.v[p.id]))}</td>`).join('')}<td>${E(a.who)}<br><small>${when(a.at)}</small>${isLate(f,a)?' <span class="tag m">Із запізненням</span>':''}${f.closed?'':` <button class="txt" data-a="back" data-id="${E(a.id)}">На уточнення</button>`}</td></tr>`
+ :`<tr class="no"><th>${E(x.name)}</th><td colspan="${c+1}">${a?'Повернуто на уточнення: '+E(a.note):'Ще не здано'}</td></tr>`}).join('')}</tbody>
+ <tfoot><tr><th>Разом по громаді</th>${t.map(x=>x.list?`<td>${x.list.map(([a,b])=>E(a)+': '+b).join('<br>')}</td>`:`<td class="n">${nf(x.num)}</td>`).join('')}<td></td></tr></tfoot></table></div>
+ <p class="mute" style="margin:12px 0 24px">Підсумок рахує лише здані звіти. Жовтим позначено школи, від яких ще чекаємо дані.</p>
+ <div class="row"><button data-a="refresh">Оновити</button><button data-a="edit">Змінити форму</button><button data-a="dup">Створити такий самий</button><button data-a="copytab">Копіювати таблицю</button>${FRAMED?'':'<button data-a="print">Друкувати</button>'}<button data-a="close">${f.closed?'Відкрити знову':'Закрити звіт'}</button><button class="del" data-a="delform">Видалити</button></div>`}
+function pEdit(){
+ const f=draft,has=f.id&&st.answers.some(a=>a.formId==f.id);
+ return`<form id="edit"><div class="head"><div><h1>${f.id?'Зміна форми':'Новий звіт'}</h1>${has?'<p>Школи вже подали відповіді. Якщо видалити запитання, його стовпець зникне зі зведення.</p>':''}</div></div>
+ ${f.id||f.dup?'':`<div class="gap" style="margin-bottom:28px"><label style="max-width:520px"><b>Почати з готового зразка</b><select id="tpl"><option value="">Порожня форма</option>${TPL.map((t,i)=>`<option value="${i}" ${view.t==i?'selected':''}>${E(t.title)}</option>`).join('')}</select></label></div>`}
+ <div class="edit"><div class="gap"><label><b>Назва звіту</b><input id="ft" data-k="title" value="${E(f.title)}" maxlength="160" required></label><label><b>Пояснення для шкіл</b><textarea id="fa" data-k="about" maxlength="1500">${E(f.about)}</textarea></label>
+ <h2>Запитання</h2>${f.fields.map((p,i)=>`<div class="q"><div class="q2"><label><b>Запитання ${i+1}</b><input id="l${i}" data-f="${i}" data-k="label" value="${E(p.label)}" maxlength="200"></label><label><b>Тип відповіді</b><select id="t${i}" data-f="${i}" data-k="type">${Object.entries(TYPES).map(([k,t])=>`<option value="${k}" ${p.type==k?'selected':''}>${t}</option>`).join('')}</select></label></div>
+ ${p.type=='one'?`<label><b>Варіанти, кожен з нового рядка</b><textarea id="o${i}" data-f="${i}" data-k="opts">${E(p.opts.join('\n'))}</textarea></label>`:''}
+ <label><b>Підказка</b><input id="h${i}" data-f="${i}" data-k="hint" value="${E(p.hint)}" placeholder="Необов’язково" maxlength="300"></label>
+ <div class="row"><label class="ck"><input type="checkbox" id="r${i}" data-f="${i}" data-k="req" ${p.req?'checked':''}>Обов’язкове</label><span class="push"></span><button type="button" data-a="up" data-i="${i}" ${i?'':'disabled'} aria-label="Перемістити запитання ${i+1} вище">↑</button><button type="button" data-a="down" data-i="${i}" ${i<f.fields.length-1?'':'disabled'} aria-label="Перемістити запитання ${i+1} нижче">↓</button><button type="button" class="del" data-a="delq" data-i="${i}">Прибрати</button></div></div>`).join('')}
+ <button type="button" data-a="addq">Додати запитання</button></div>
+ <div class="gap"><label><b>Здати до</b><input type="date" id="fd" data-k="due" value="${E(f.due)}"></label><fieldset><legend>Хто заповнює</legend><label class="ck"><input type="radio" name="who" id="w0" value="all" ${f.some?'':'checked'}>Усі школи</label><label class="ck"><input type="radio" name="who" id="w1" value="some" ${f.some?'checked':''}>Лише обрані</label>${f.some?`<div class="pick">${[...st.schools].sort((a,b)=>a.name.localeCompare(b.name,'uk')).map(s=>`<label class="ck"><input type="checkbox" data-s="${E(s.id)}" ${f.schools.includes(s.id)?'checked':''}>${E(s.name)}</label>`).join('')}</div>`:''}</fieldset>
+ <div class="row"><button class="main">${f.id?'Зберегти зміни':'Надіслати школам'}</button><button type="button" data-a="cancel">Скасувати</button></div></div></div></form>`}
+function pSchools(){
+ const s=[...st.schools].sort((a,b)=>a.name.localeCompare(b.name,'uk'));
+ return`<div class="head"><div><h1>Школи громади</h1><p>Кожна школа входить за своїм кодом і бачить лише власні звіти.</p></div>${s.length?'<button data-a="codes">Скопіювати всі коди</button>':''}</div>
+ <form id="addS" class="q" style="margin-bottom:32px"><label><b>Додати школи, кожну з нового рядка</b><textarea id="names" required placeholder="Назва закладу"></textarea></label><div><button class="main">Додати</button></div></form>
+ ${s.map(x=>`<div class="sch"><b>${E(x.name)}</b><code>${E(x.code)}</code><div class="row"><button data-a="ren" data-id="${E(x.id)}">Змінити назву</button><button data-a="code" data-id="${E(x.id)}">Новий код</button><button class="del" data-a="dels" data-id="${E(x.id)}">Видалити</button></div></div>`).join('')}`}
+function pSchool(){
+ const rank=f=>{const a=ans(f.id,st.school.id);return f.closed?3:a?.st=='back'?0:a?2:1},fs=[...st.forms].sort((a,b)=>rank(a)-rank(b)||(a.due||'9').localeCompare(b.due||'9')),todo=fs.filter(f=>rank(f)<2).length;
+ return`<div class="head"><div><h1>${E(st.school.name)}</h1><p>${todo?'Потрібно заповнити: '+pl(todo,'звіт','звіти','звітів')+'.':'Усі звіти здано, дякуємо!'}</p></div><div class="row">${DEMO?`<label><span class="mute">Школа в демо</span><select id="ds">${DB.schools.map(s=>`<option value="${E(s.code)}" ${s.id==st.school.id?'selected':''}>${E(s.name)}</option>`).join('')}</select></label>`:''}<button data-a="refresh">Оновити</button></div></div>`+
+ (fs.map(f=>{const a=ans(f.id,st.school.id),r=rank(f);return`<div class="rep"><div><h2>${E(f.title)}</h2><p class="mute">${f.closed?'Закрито відділом':dueText(f)}</p></div><div>${a?.st=='back'?`<span class="tag r">Потрібно уточнити</span><p style="margin-top:6px">${E(a.note)}</p>`:a?`<span class="tag">Здано ${when(a.at)}</span>`:`<span class="tag m">${f.closed?'Не здано':'Чекає на заповнення'}</span>`}</div>${f.closed&&!a?'<span></span>':`<button class="${r<2?'main':''}" data-a="fill" data-id="${E(f.id)}">${f.closed?'Переглянути':a?.st=='back'?'Виправити':a?'Змінити':'Заповнити'}</button>`}</div>`}).join('')||'<div class="empty"><h2>Звітів поки немає</h2><p>Щойно відділ освіти створить форму, вона з’явиться тут.</p></div>')}
+const dk=f=>'zvity-chernetka-'+st.school.id+'-'+f.id;
+function pFill(){
+ const f=form(view.id);if(!f)return pSchool();const a=ans(f.id,st.school.id),sv=f.closed?null:LS.get(dk(f)),v=sv?.v||a?.v||{},dis=f.closed?'disabled':'';
+ return`<button class="txt" data-a="go" data-n="list" style="margin:-12px 0 8px -8px">← Усі звіти</button><form id="fill" class="fill gap" novalidate><div><h1>${E(f.title)}</h1><p class="mute" style="margin-top:8px">${f.closed?'Звіт закрито, змінити його вже не можна.':dueText(f)}${sv?' Відновлено чернетку.':''}</p></div>${f.about?`<p style="white-space:pre-line">${E(f.about)}</p>`:''}${a?.st=='back'?`<div class="back"><b>Відділ просить уточнити</b><br>${E(a.note)}</div>`:''}
+ ${f.fields.map(p=>{const x=v[p.id]??'',id='v_'+E(p.id),h=p.hint?`<small>${E(p.hint)}</small>`:'',l=E(p.label)+(p.req?'':' <small>(необов’язково)</small>');
+ if(p.type=='bool'||p.type=='one')return`<fieldset data-p="${E(p.id)}"><legend>${l}</legend>${h}${(p.type=='bool'?['Так','Ні']:p.opts).map((o,i)=>`<label class="ck"><input type="radio" ${dis} name="${id}" id="${id}_${i}" value="${E(o)}" ${x===o?'checked':''}>${E(o)}</label>`).join('')}<span class="err" role="alert"></span></fieldset>`;
+ const s=p.type=='num'?String(x).replace('.',','):x;
+ return`<div data-p="${E(p.id)}"><label><b>${l}</b>${p.type=='long'?`<textarea ${dis} name="${id}" id="${id}" maxlength="3000">${E(s)}</textarea>`:`<input ${dis} name="${id}" id="${id}" ${p.type=='date'?'type="date"':p.type=='num'?'inputmode="decimal" autocomplete="off" style="max-width:220px"':'maxlength="400"'} value="${E(s)}">`}</label>${h}<span class="err" role="alert"></span></div>`}).join('')}
+ <div data-p="who"><label><b>Хто заповнив</b><input ${dis} id="who" name="who" autocomplete="name" maxlength="120" value="${E(sv?.who||a?.who||'')}"></label><span class="err" role="alert"></span></div>${f.closed?'':`<div class="row"><button class="main">${a?'Надіслати зміни':'Надіслати звіт'}</button><small>Незавершене зберігається на цьому пристрої.</small></div>`}</form>`}
+const grab=f=>{const d=new FormData($('#fill')),v={};f.fields.forEach(p=>v[p.id]=d.get('v_'+p.id)||'');return{v,who:d.get('who')||''}};
+
+/* ---------- Excel ---------- */
+const lib=()=>window.ExcelJS?Promise.resolve():new Promise((y,n)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';s.onload=y;s.onerror=()=>n(Error('Не вдалося завантажити модуль Excel. Перевірте інтернет'));document.head.append(s)});
+async function xlsx(f){
+ await lib();const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Зведення',{views:[{state:'frozen',xSplit:1,ySplit:4}],pageSetup:{orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0}});
+ const s=asg(f),n=f.fields.length,W=n+4,ok=s.map(x=>ans(f.id,x.id)).filter(a=>a?.st=='ok'),t=sums(f,ok),fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}}),thin={style:'thin',color:{argb:'FFB8C4C4'}},bd={top:thin,left:thin,bottom:thin,right:thin};
+ ws.addRow([f.title]).font={bold:true,size:15};ws.addRow([`${st.org}. Сформовано ${when(new Date().toISOString())}. Здали ${ok.length} з ${s.length}.`]);ws.addRow([]);
+ const h=ws.addRow(['Заклад',...f.fields.map(p=>p.label),'Стан','Хто подав','Коли подано']);h.height=48;
+ s.forEach(x=>{const a=ans(f.id,x.id),y=a?.st=='ok';const r=ws.addRow([x.name,...f.fields.map(p=>y?(p.type=='date'?dt(a.v[p.id]):a.v[p.id]??null):null),y?(isLate(f,a)?'Здано із запізненням':'Здано'):a?'На уточненні':'Не здано',y?a.who:null,y?when(a.at):null]);if(!y)for(let c=1;c<=W;c++)r.getCell(c).fill=fill('FFFFE34D')});
+ const L=4+s.length,T=ws.addRow(['Разом по громаді',...t.map((x,i)=>{if(x.list)return x.list.map(([a,b])=>a+': '+b).join('\n');const c=ws.getColumn(i+2).letter;return{formula:`SUM(${c}5:${c}${L})`,result:x.num}})]);
+ for(let r=4;r<=L+1;r++)for(let c=1;c<=W;c++){const z=ws.getRow(r).getCell(c);z.border=bd;z.alignment={wrapText:true,vertical:r==4?'middle':'top',horizontal:f.fields[c-2]?.type=='num'?'right':'left'};if(r==4){z.font={bold:true,color:{argb:'FFFFFFFF'}};z.fill=fill('FF0B5D63')}if(r==L+1){z.font={bold:true};z.fill=fill('FFEEF3F2')}}
+ ws.getColumn(1).width=34;f.fields.forEach((p,i)=>ws.getColumn(i+2).width=p.type=='long'?36:p.type=='num'?16:22);[18,24,18].forEach((w,i)=>ws.getColumn(n+2+i).width=w);
+ const data=new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),filename=f.title.replace(/[^\p{L}\p{N} ._-]/gu,' ').replace(/\s+/g,' ').trim().slice(0,80)+' '+dt(iso(new Date()))+'.xlsx';
+ if(window.claude?.use){const d=await window.claude.use('downloads');if(!d)throw Error('Тут файл не зберігається. Скористайтеся кнопкою «Копіювати таблицю»');await d.save({filename,data});return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
+
+/* ---------- дії ---------- */
+const blank=()=>({title:'',about:'',due:plus(7),fields:[fl('','num')],schools:[],some:false}),cp=x=>JSON.parse(JSON.stringify(x));
+const link=()=>FRAMED?'(адреса Вашого сайту)':DEMO?HOME:HOME+'?g='+G;
+const A={
+ other(){LS.set('zvity-g',null);location.href=HOME},again(){stop='';boot()},enter(){location.href=done},copylink(){copy('Адреса системи для шкіл',done)},
+ go:b=>go(b.n),open:b=>go('form',{id:b.id}),fill:b=>go('fill',{id:b.id}),out:logout,
+ async refresh(){if(await call('state',null,'Дані оновлено'))render()},
+ async role(b){me=b.r=='dept'?{role:'dept',secret:'demo'}:{role:'school',secret:(DB.schools[2]||DB.schools[0]||{}).code};view={n:'list'};if(b.r!='dept'&&!DB.schools.length){me={role:'dept',secret:'demo'};return toast('Спершу додайте школу')}if(await call('state'))render()},
+ new(){if(!st.schools.length)return toast('Спершу додайте школи');draft=blank();go('edit')},
+ edit(){draft=cp(form(view.id));draft.some=!!draft.schools.length;go('edit')},
+ dup(){draft=cp(form(view.id));draft.some=!!draft.schools.length;delete draft.id;draft.closed=false;draft.due=plus(7);draft.dup=1;go('edit')},
+ cancel(){const id=draft.id;draft=null;id?go('form',{id}):go('list')},
+ addq(){draft.fields.push(fl('','num'));render();$('#l'+(draft.fields.length-1)).focus()},
+ delq(b){draft.fields.splice(b.i,1);render()},
+ up(b){const i=+b.i,q=draft.fields;[q[i-1],q[i]]=[q[i],q[i-1]];render()},down(b){A.up({i:+b.i+1})},
+ async close(){const f=form(view.id);if(await call('closeForm',{id:f.id,closed:!f.closed},f.closed?'Звіт знову відкрито':'Звіт закрито, школи більше не змінять дані'))render()},
+ async delform(){const f=form(view.id);if(await ask({title:'Видалити звіт?',text:`«${f.title}» і всі відповіді шкіл буде видалено назавжди. Якщо дані ще потрібні, спершу завантажте Excel.`,ok:'Видалити назавжди',danger:1})&&await call('delForm',{id:f.id},'Звіт видалено'))go('list')},
+ async back(b){const note=await ask({title:'Що уточнити школі?',area:'',ok:'Повернути школі'});if(note==null)return;if(await call('sendBack',{id:b.id,note},'Звіт повернуто школі'))render()},
+ remind(){const f=form(view.id),l=asg(f).filter(s=>ans(f.id,s.id)?.st!='ok');copy('Нагадування школам',`Шановні колеги!\n\nНагадуємо про звіт «${f.title}»${f.due?', термін подання: '+dt(f.due):''}.\n\nЩе чекаємо на дані від:\n${l.map(s=>'• '+s.name+(ans(f.id,s.id)?' (потрібно уточнити)':'')).join('\n')}\n\nЗаповнити можна тут: ${link()}\n\nДякуємо за співпрацю!`)},
+ async xlsx(){try{$('#busy').hidden=false;await xlsx(form(view.id))}catch(e){toast(/declin|denied|cancel/i.test(e.message+e.code)?'Збереження скасовано':/[а-яі]/i.test(e.message)?e.message:'Не вдалося зберегти файл. Скористайтеся кнопкою «Копіювати таблицю»')}finally{$('#busy').hidden=true}},
+ copytab(){const f=form(view.id),s=asg(f),c=x=>{x=String(x??'').replace(/[\t\n\r]+/g,' ');return/^[=+@-]/.test(x)?"'"+x:x},num=(p,x)=>p.type=='num'&&x!=null?String(x).replace('.',','):show(p,x),t=sums(f,s.map(x=>ans(f.id,x.id)).filter(a=>a?.st=='ok'));
+  copy('Таблиця для вставлення в Excel',[['Заклад',...f.fields.map(p=>p.label),'Стан'],...s.map(x=>{const a=ans(f.id,x.id),y=a?.st=='ok';return[x.name,...f.fields.map(p=>y?num(p,a.v[p.id]):''),y?'Здано':a?'На уточненні':'Не здано']}),['Разом по громаді',...t.map(x=>x.list?x.list.map(q=>q.join(': ')).join('; '):String(x.num).replace('.',','))]].map(r=>r.map(c).join('\t')).join('\n'))},
+ print(){print()},
+ codes(){copy('Коди для входу',`Вхід до системи «Звіти громади»: ${link()}\n\n`+st.schools.map(s=>`${s.name}: ${s.code}`).join('\n')+'\n\nНадсилайте кожній школі лише її код.')},
+ async ren(b){const s=st.schools.find(x=>x.id==b.id),name=await ask({title:'Назва школи',input:s.name,ok:'Зберегти'});if(name!=null&&await call('saveSchool',{id:s.id,name},'Збережено'))render()},
+ async code(b){const s=st.schools.find(x=>x.id==b.id);if(await ask({title:'Створити новий код?',text:`${s.name} більше не зможе входити за старим кодом.`,ok:'Створити'})&&await call('saveSchool',{id:s.id,name:s.name,newCode:1},'Новий код створено'))render()},
+ async dels(b){const s=st.schools.find(x=>x.id==b.id);if(await ask({title:'Видалити школу?',text:`${s.name} і всі її відповіді буде видалено назавжди.`,ok:'Видалити назавжди',danger:1})&&await call('delSchool',{id:s.id},'Школу видалено'))render()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset)});
+$('#reset').onclick=async()=>{LS.set('zvity-demo',null);DB=seed();me={role:'dept',secret:'demo'};view={n:'list'};await call('state',null,'Демо відновлено');render()};
+app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+ if(view.n=='edit'&&d.k&&t.tagName!='SELECT'){const o=d.f!=null?draft.fields[d.f]:draft;o[d.k]=t.type=='checkbox'?t.checked:d.k=='opts'?t.value.split('\n'):t.value}
+ if(view.n=='fill'&&t.form?.id=='fill'){LS.set(dk(form(view.id)),grab(form(view.id)));const p=t.closest('[data-p]')?.querySelector('.err');if(p)p.textContent=''}});
+app.addEventListener('change',async e=>{const t=e.target,d=t.dataset,keep=()=>{render();const x=document.getElementById(t.id);if(x)x.focus()};
+ if(t.id=='tpl'){const w={schools:draft.schools,some:draft.some,due:draft.due};draft={...blank(),...(t.value?cp(TPL[t.value]):{}),...w};view.t=t.value;keep()}
+ else if(t.id=='ds'){me={role:'school',secret:t.value};if(await call('state'))render()}
+ else if(t.name=='who'&&view.n=='edit'){draft.some=t.value=='some';keep()}
+ else if(d.s){draft.schools=draft.schools.filter(x=>x!=d.s);if(t.checked)draft.schools.push(d.s)}
+ else if(d.k=='type'){draft.fields[d.f].type=t.value;keep()}});
+app.addEventListener('submit',async e=>{e.preventDefault();const id=e.target.id;
+ if(id=='activate'){if(busy)return;const key=$('#akey').value.trim(),url=$('#aurl').value.trim();busy=1;$('#busy').hidden=false;
+  try{if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url))throw Error('Адреса має починатися з https://script.google.com і закінчуватися на /exec');
+   let t;try{t=await post(url,{action:'state',role:'school',secret:''})}catch{throw Error('Таблиця не відповідає за цією адресою. Перевірте, чи доступ до веб-додатка — «Усі»')}
+   if(!String(t.error).startsWith('AUTH:'))throw Error(t.error||'За цією адресою інша програма');
+   const r=await post(LIC_URL,{action:'activate',key,url});if(!r.ok)throw Error(r.error.replace(/^[A-Z]+:/,''));
+   LS.set('zvity-g',r.g);done=HOME+'?g='+r.g;render()}catch(e){toast(e.message)}finally{busy=0;$('#busy').hidden=true}}
+ if(id=='login'){const w={role:e.target.r.value,secret:$('#secret').value.trim()};me=w;if(await call('state')){try{sessionStorage.setItem(SK,JSON.stringify(w))}catch{}render()}else if(me){me=null}}
+ if(id=='addS'&&await call('addSchools',{names:$('#names').value.split('\n')},'Школи додано'))render();
+ if(id=='edit'){const f=cp(draft);if(!f.some)f.schools=[];else if(!f.schools.length)return toast('Оберіть хоча б одну школу');const old=new Set(st.forms.map(x=>x.id));if(await call('saveForm',{form:f},f.id?'Зміни збережено':'Звіт надіслано школам')){draft=null;go('form',{id:f.id||st.forms.find(x=>!old.has(x.id)).id})}}
+ if(id=='fill'){const f=form(view.id),g=grab(f);let bad=null;const er=(k,m)=>{const p=[...document.querySelectorAll('[data-p]')].find(x=>x.dataset.p==k);p.querySelector('.err').textContent=m;bad??=p};
+  f.fields.forEach(p=>{const x=g.v[p.id].trim();if(p.req&&!x)er(p.id,'Заповніть це поле');else if(x&&p.type=='num'&&!/^\d{1,12}([.,]\d+)?$/.test(x.replace(/\s/g,'')))er(p.id,'Потрібне число, без слів і мінусів')});if(!g.who.trim())er('who','Вкажіть прізвище та ім’я');
+  if(bad){bad.scrollIntoView({block:'center'});bad.querySelector('input,textarea').focus({preventScroll:true});return}
+  const k=dk(f);if(await call('submit',{formId:f.id,...g},'Звіт надіслано до відділу')){LS.set(k,null);go('list')}}});
+setInterval(async()=>{if(DEMO||!API||!st||busy||document.hidden||$('#dlg').open||!['list','form'].includes(view.n))return;const was=view,who=me;try{const s=await raw('state');if(view===was&&me===who&&!busy&&!$('#dlg').open){st=s;const q=$('.scroll'),x=q?.scrollLeft;render();if(x)$('.scroll').scrollLeft=x}}catch{}},60000);
+async function boot(){render();
+ if(!DEMO){if(!G)return;
+  try{const r=await post(LIC_URL,{action:'find',key:G});if(!r.ok){LS.set('zvity-api-'+G,null);stop=r.error.replace(/^[A-Z]+:/,'');return render()}API=r.url;LS.set('zvity-api-'+G,API);LS.set('zvity-g',G)}
+  catch(e){API=LS.get('zvity-api-'+G)||'';if(!API){stop=e.message;return render()}}
+  render()}
+ if(me&&await call('state'))render()}
+boot();
+}
+</script></body></html>
